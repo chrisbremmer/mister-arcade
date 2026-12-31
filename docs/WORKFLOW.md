@@ -39,3 +39,11 @@ from `df22087`. Continue M1's independent review, QA, commit and push rules
 on this branch only. Keep generated firmware, maps, third-party source
 and synthesis artifacts local. Hardware deployment, releases and merges
 remain separate decisions.
+
+## M3 checkpoints
+
+The owner approved [Trial of the Three Seals](M3.md) on
+`m3/combat-arena` from `f0c4490`. Apply the same independent review, QA
+and public checkpoint rules as M2. Only HQ pushes reviewed source to this
+branch. Keep generated graphics, firmware, captures and fits local.
+Owner playtesting and device acceptance are distinct from automation.

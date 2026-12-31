@@ -182,3 +182,14 @@ bridge: doctor verify verify-cpu firmware
 	@run=$$(mktemp -d build/transport.XXXXXXXX) && \
 	    cp build/room/*.hex build/firmware/ember-vault.evf build/firmware/vault-test.evf "$$run/" && \
 	    cd "$$run" && ../bridge/Vbridge
+
+.PHONY: arena-art fpga-m3
+arena-art:
+	@python3 tools/trial.py build/arena
+
+fpga-m3:
+	@sh scripts/upstream.sh arena
+
+.PHONY: arena-rom-test
+arena-rom-test: art arena-art
+	@python3 tests/arena_art.py

@@ -10,8 +10,13 @@ MODULES = ('vault_raster', 'vault_audio', 'vault_game', 'vault_video',
            'vault_core', 'emu')
 
 
-def overlay(directory, cpu):
-    art.generate(directory / 'rom')
+def overlay(directory, mode):
+    cpu = mode in ('cpu', 'arena')
+    if mode == 'arena':
+        import trial
+        trial.generate(directory / 'rom')
+    else:
+        art.generate(directory / 'rom')
     files = {f'rtl/{name}.sv': Path(f'rtl/{name}.sv').read_bytes()
              for name in MODULES}
     qip = ''.join(f'set_global_assignment -name SYSTEMVERILOG_FILE {name}\n'
@@ -48,4 +53,4 @@ def overlay(directory, cpu):
 
 
 if __name__ == '__main__':
-    overlay(Path(sys.argv[1]), sys.argv[2:] == ['cpu'])
+    overlay(Path(sys.argv[1]), sys.argv[2])
