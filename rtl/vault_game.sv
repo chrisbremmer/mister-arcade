@@ -51,14 +51,14 @@ module vault_game(
     // Resolve X then Y for wall sliding. Even a dash moves at most six pixels
     // per axis, less than the width of one solid tile. A solid outer border
     // keeps these candidate coordinates inside the 320 x 240 map.
-    logic solid [0:1199];
+    logic [3:0] solid [0:1199];
     initial $readmemh("solid.hex", solid);
     logic vertical, blocked, solid_q;
     logic [1:0] corner;
     wire [5:0] probe_x = 6'((next_x[16:8] + (corner[0] ? 9'd3 : -9'd4)) >> 3);
     wire [4:0] probe_y = 5'((next_y[15:8] + (corner[1] ? 8'd1 : -8'd4)) >> 3);
     logic [10:0] tile_addr;
-    always_ff @(posedge clk) solid_q <= solid[tile_addr];
+    always_ff @(posedge clk) solid_q <= solid[tile_addr][0];
 
     function automatic [8:0] gem_x(input [1:0] n);
         case (n)

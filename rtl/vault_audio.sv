@@ -80,14 +80,14 @@ module vault_voices(
             bell <= bell + {4'd0,t_inc};
             if (wind[20] != next_wind[20])
                 noise <= {noise[14:0],noise[15]^noise[13]^noise[12]^noise[10]};
-            if (p_inc > 30000) p_inc <= p_inc - 36;
-            if (b_inc > 17000) b_inc <= b_inc - 12;
-            if (w_inc > 20000) w_inc <= w_inc - 45;
-            if (t_inc < 600000) t_inc <= t_inc + 3;
-            p_env <= p_env > 30 ? p_env - 30 : 0;
-            b_env <= b_env > 13 ? b_env - 13 : 0;
-            w_env <= w_env > 17 ? w_env - 17 : 0;
-            t_env <= t_env > 4 ? t_env - 4 : 0;
+            if (p_inc > 20'd30000) p_inc <= p_inc - 20'd36;
+            if (b_inc > 20'd17000) b_inc <= b_inc - 20'd12;
+            if (w_inc > 20'd20000) w_inc <= w_inc - 20'd45;
+            if (t_inc < 20'd600000) t_inc <= t_inc + 20'd3;
+            p_env <= p_env > 16'd30 ? p_env - 16'd30 : 16'd0;
+            b_env <= b_env > 16'd13 ? b_env - 16'd13 : 16'd0;
+            w_env <= w_env > 16'd17 ? w_env - 16'd17 : 16'd0;
+            t_env <= t_env > 16'd4 ? t_env - 16'd4 : 16'd0;
             // step, swing, contact, dash, shatter, regrow
             if (pending[0] || pending[2]) begin
                 bass <= 0;

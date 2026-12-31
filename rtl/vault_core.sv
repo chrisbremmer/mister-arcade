@@ -8,7 +8,7 @@ module vault_core(
     output logic signed [15:0] left, right,
     output logic sample,
     output logic [5:0] fired,
-    output logic overflow, late,
+    output logic overflow, late, missed,
     output logic wr,
     output logic [5:0] addr,
     output logic [39:0] data,
@@ -47,9 +47,11 @@ module vault_core(
     always_ff @(posedge clk) begin
         if (reset) begin
             running <= 0;
+            missed <= 0;
             overflow_bcd <= 0;
             events <= 0;
         end else begin
+            if (late) missed <= 1;
             if (tick) running <= 1;
             events <= events ^ sound;
             if (overflow) begin

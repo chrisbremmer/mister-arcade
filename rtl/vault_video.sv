@@ -15,7 +15,7 @@ module vault_video (
     output logic [23:0] rgb,
     output logic overflow, late
 );
-    logic [14:0] tilemap [0:1199];
+    logic [15:0] tilemap [0:1199];
     logic [3:0] tiles [0:16383];
     logic [3:0] sprites [0:65535];
     logic [23:0] palette [0:255];
@@ -163,7 +163,7 @@ module vault_video (
     // Three synchronous reads complete before the earliest pixel strobe.
     // Hold RGB through the remaining phases in normal mode.
     logic primed;
-    logic [14:0] tile;
+    logic [15:0] tile;
     logic [3:0] texel;
     logic [23:0] color;
     wire [10:0] map_addr = {1'b0,y[7:3],5'd0}

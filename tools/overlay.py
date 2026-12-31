@@ -17,13 +17,17 @@ def overlay(directory):
     qip = ''.join(f'set_global_assignment -name SYSTEMVERILOG_FILE {name}\n'
                   for name in files)
     files['files.qip'] = (qip + 'set_global_assignment -name SDC_FILE Template.sdc\n').encode()
+    # sys/pll_q17.qip references this project-owned clock entry point.
+    files['rtl/pll.qip'] = (b'set_global_assignment -name SYSTEMVERILOG_FILE '
+                            b'[file join $::quartus(qip_path) vault_clock.sv]\n')
+    files['rtl/vault_clock.sv'] = Path('rtl/vault_clock.sv').read_bytes()
     for rom in sorted((directory / 'rom').glob('*.hex')):
         files[rom.name] = rom.read_bytes()
     with tarfile.open(directory / 'upstream.tar') as project, \
             tarfile.open(directory / 'source.tar', 'x', format=tarfile.GNU_FORMAT) as output:
         for member in project:
             name = member.name
-            if name in ('rtl/mycore.v', 'rtl/cos.sv', 'rtl/lfsr.v', 'Template.sv', 'files.qip'):
+            if name.startswith('rtl/') or name in ('Template.sv', 'files.qip'):
                 continue
             if member.isfile():
                 files[name] = project.extractfile(member).read()
