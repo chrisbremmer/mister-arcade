@@ -1,0 +1,115 @@
+// Drive the pinned MiSTer file-transfer state machine via HPS_BUS.
+// This supplies bus transactions, not a Linux process or physical HPS.
+#include "Vbridge.h"
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <vector>
+
+namespace {
+Vbridge m;
+uint64_t now;
+using Bytes=std::vector<uint8_t>;
+#define CHECK(expr) do { if (!(expr)) { \
+    std::fprintf(stderr,"bridge.cpp:%d failed %s at %llu fault %u address %u\n", \
+        __LINE__,#expr,(unsigned long long)now,m.fault,m.address); \
+    std::exit(1); \
+} } while (0)
+
+void clocks(unsigned n=1) {
+    while (n--) {
+        m.clk=0;
+        m.audio=0;
+        m.eval();
+        m.clk=1;
+        m.audio=((now+1)*24576/50000 != now*24576/50000);
+        m.eval();
+        ++now;
+        CHECK(!m.wide && !m.wait_io);
+    }
+}
+
+void word(unsigned v) {
+    m.value=v;
+    m.strobe=1;
+    clocks();
+    m.strobe=0;
+    clocks();
+}
+
+void deselect() {
+    m.file_select=m.io_select=0;
+    clocks(4);
+}
+
+void command(bool file, unsigned op, unsigned v) {
+    m.file_select=file;
+    m.io_select=!file;
+    word(op);
+    word(v);
+    deselect();
+}
+
+Bytes image(const char *name) {
+    std::ifstream f(name,std::ios::binary);
+    Bytes bytes{std::istreambuf_iterator<char>(f),{}};
+    CHECK(!f.bad() && bytes.size()>=36 && bytes.size()<=49184);
+    return bytes;
+}
+
+void transfer(unsigned index,const Bytes &bytes) {
+    command(true,0x55,index);
+    command(true,0x53,1);
+    CHECK(m.downloading==(index==1));
+    for (size_t i=0;i<bytes.size();++i) {
+        if (i%512==0) {
+            if (i) deselect();
+            m.file_select=1;
+            word(0x54);
+        }
+        word(bytes[i]);
+        CHECK(m.write_byte && m.address==i && m.byte_out==bytes[i]);
+        clocks(1+i%3);
+        CHECK(!m.write_byte);
+    }
+    deselect();
+    command(true,0x53,0);
+    CHECK(!m.downloading);
+}
+
+void expect_first_step(unsigned x) {
+    command(false,0x02,1); // Joystick 0, right
+    CHECK(m.pad==1);
+    for (unsigned n=0;n<1000000 && !m.committed;++n) clocks();
+    CHECK(m.armed && m.loaded && m.committed && m.x==x && !m.fault && !m.indicator);
+    command(false,0x02,0);
+}
+}
+
+int main() {
+    m.reset=1;
+    clocks(32);
+    m.reset=0;
+    deselect();
+    Bytes room=image("ember-vault.evf");
+    transfer(2,room);
+    CHECK(!m.loaded && !m.fault);
+    transfer(1,room);
+    expect_first_step(161);
+    command(false,0x1e,1); // OSD soft reset retains verified code.
+    clocks(32);
+    CHECK(m.loaded && !m.armed);
+    command(false,0x1e,0);
+    expect_first_step(161);
+    transfer(1,image("vault-test.evf"));
+    expect_first_step(162);
+    room.pop_back();
+    transfer(1,room);
+    clocks(64);
+    CHECK(!m.loaded && m.fault==1 && m.indicator);
+    transfer(1,image("ember-vault.evf"));
+    expect_first_step(161);
+    std::puts("HPS bus model: index, byte stream, chunks, joystick, OSD reset, swap and recovery OK");
+}

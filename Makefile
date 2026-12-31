@@ -9,7 +9,7 @@ endif
 .PHONY: test doctor fetch verify host sim fit-input fpga probe-pull probe
 
 .PHONY: test-m1
-test: test-m1 game-host recovery
+test: test-m1 game-host recovery bridge
 test-m1: host sim bench stress game
 
 doctor:
@@ -167,3 +167,18 @@ recovery: soc
 	@run=$$(mktemp -d build/recovery.XXXXXXXX) && \
 	    cp build/room/*.hex build/firmware/ember-vault.evf build/firmware/fault.evf "$$run/" && \
 	    cd "$$run" && ../model-m2-recovery/Vmachine
+
+.PHONY: bridge
+bridge: doctor verify verify-cpu firmware
+	@mkdir -p build/bridge
+	@git -C build/upstream cat-file blob HEAD:sys/hps_io.sv | cmp - build/upstream/sys/hps_io.sv
+	@git -C build/upstream cat-file blob HEAD:sys/emu_ports.vh | cmp - build/upstream/sys/emu_ports.vh
+	@verilator --timescale 1ns/1ps --cc --exe --build -j 4 --top-module bridge \
+	    --Mdir build/bridge -CFLAGS '-O3 -std=c++17' -DVAULT_M2 -Ibuild/upstream \
+	    tests/bridge.vlt tests/bridge.sv rtl/emu.sv rtl/vault_core.sv rtl/vault_raster.sv \
+	    rtl/vault_video.sv rtl/vault_audio.sv rtl/vault_loader.sv rtl/vault_soc.sv \
+	    build/pico/picorv32.v build/upstream/sys/hps_io.sv "$(CURDIR)/tests/bridge.cpp" \
+	    > build/bridge/build.log 2>&1 || { tail -40 build/bridge/build.log; exit 1; }
+	@run=$$(mktemp -d build/transport.XXXXXXXX) && \
+	    cp build/room/*.hex build/firmware/ember-vault.evf build/firmware/vault-test.evf "$$run/" && \
+	    cd "$$run" && ../bridge/Vbridge

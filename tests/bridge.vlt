@@ -1,0 +1,17 @@
+`verilator_config
+// PS/2 is disabled in emu. The pinned hps_io nevertheless parses assignments
+// to out-of-scope signals in that branch. Never waive this for our own RTL.
+lint_off -rule PROCASSWIRE -file "*sys/hps_io.sv"
+// Fixed warnings in the verified upstream file. The bench connects only
+// the emu and bridge pins relevant to this test.
+lint_off -rule CASEINCOMPLETE -file "*sys/hps_io.sv"
+lint_off -rule CASEX -file "*sys/hps_io.sv"
+lint_off -rule IMPLICIT -file "*sys/hps_io.sv"
+lint_off -rule IMPLICITSTATIC -file "*sys/hps_io.sv"
+lint_off -rule WIDTHEXPAND -file "*sys/hps_io.sv"
+lint_off -rule WIDTHTRUNC -file "*sys/hps_io.sv"
+lint_off -rule PINMISSING -file "*sys/hps_io.sv"
+lint_off -rule PINMISSING -file "rtl/emu.sv"
+lint_off -rule PINMISSING -file "tests/bridge.sv"
+// The bidirectional HPS vector routes disjoint bit ranges through EXT_BUS.
+lint_off -rule UNOPTFLAT -file "tests/bridge.sv"
