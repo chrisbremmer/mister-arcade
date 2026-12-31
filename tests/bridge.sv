@@ -8,6 +8,8 @@ module bridge(
     input logic clk, audio, reset, file_select, io_select, strobe,
     input logic [15:0] value,
     output wire [8:0] x,
+    output wire sprite_write,
+    output wire [39:0] sprite_data,
     output wire [7:0] pad,
     output wire [31:0] fault,
     output wire loaded, armed, committed, downloading, indicator,
@@ -25,6 +27,8 @@ module bridge(
     emu dut(.CLK_50M(clk), .CLK_AUDIO(audio), .HPS_BUS(bus),
             .RESET(reset), .LED_USER(indicator));
     assign x = dut.machine.px;
+    assign sprite_write = dut.machine.wr;
+    assign sprite_data = dut.machine.data;
     assign pad = dut.pad[7:0];
     assign loaded = dut.machine.loaded;
     assign armed = dut.machine.armed;

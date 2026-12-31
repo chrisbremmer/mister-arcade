@@ -80,11 +80,24 @@ void transfer(unsigned index,const Bytes &bytes) {
     CHECK(!m.downloading);
 }
 
-void expect_input(unsigned pad, unsigned x) {
+void expect_input(unsigned pad, unsigned x, unsigned hero=0) {
     command(false,0x02,pad); // Joystick 0
     CHECK(m.pad==pad);
     for (unsigned n=0;n<1000000 && !m.committed;++n) clocks();
     CHECK(m.armed && m.loaded && m.committed && m.x==x && !m.fault && !m.indicator);
+    if (hero) {
+        // Both builds move at the same speed. Check the four parts of
+        // their actual idle pose in the descriptor stream to tell them apart.
+        unsigned quadrants = 0;
+        for (unsigned i=0; i<64; ++i) {
+            CHECK(m.sprite_write);
+            unsigned image_id = (m.sprite_data >> 19) & 255;
+            if ((m.sprite_data & (1ULL<<34)) && image_id >= hero && image_id < hero+4)
+                quadrants |= 1u << (image_id-hero);
+            clocks();
+        }
+        CHECK(quadrants == 15);
+    }
     command(false,0x02,0);
 }
 }
@@ -111,15 +124,15 @@ int main(int argc, char **argv) {
         // Load the larger arena through the real file-transfer state
         // machine, select Bellbreaker, dash, then reset back to selection.
         transfer(1,image("trial.evf"));
-        expect_input(0,160);
-        expect_input(1,160);
-        expect_input(16,160);
+        expect_input(0,160,84);
+        expect_input(1,160,120);
+        expect_input(16,160,120);
         expect_input(1 | 32,166);
         command(false,0x1e,1);
         clocks(32);
         CHECK(m.loaded && !m.armed);
         command(false,0x1e,0);
-        expect_input(1,160);
+        expect_input(0,160,84);
         transfer(1,room);
         expect_input(1,161);
         std::puts("HPS bus model: trial menu, start, dash, reset and return to training OK");
