@@ -1,0 +1,24 @@
+# Generated build, simulation, and local data
+build/
+out/
+obj_dir/
+.sim/
+*.vcd
+*.fst
+*.qws
+db/
+incremental_db/
+output_files/
+.DS_Store
+.env
+.env.*
+!.env.example
+*.rom
+*.bios
+*.sav
+*.rbf
+.codex/
+*.sof
+*.qdz
+*.run
+__pycache__/
