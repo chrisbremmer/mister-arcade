@@ -75,8 +75,9 @@ Independent QA additionally ran 500,000 mixed updates with address and
 undefined behavior sanitizers. A separate CPU-only simulation checked
 10,392 submissions across controller routes, injected states and timing
 offsets. It compared game state, descriptor writes, debug values and
-sound commands and skipped idle display time. Four-enemy combat peaked
-at 14,070 clocks. The highest sampled cost was a return to build select
+sound commands and skipped idle display time. Four-enemy controller routes
+peaked at 14,070 clocks. Injected crowd cases reached 17,942 clocks.
+The highest sampled cost was a return to build select
 at 19,238 clocks, 384.76 microseconds at 50 MHz or 32.06% of the hard
 limit. These additional experiments used local harnesses. They provide
 sampled evidence, not an exhaustive worst-case bound.
