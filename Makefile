@@ -71,3 +71,16 @@ game: doctor art
 	    -CFLAGS "-O3 -std=c++17" rtl/vault_game.sv "$(CURDIR)/tests/game.cpp" \
 	    > build/game/build.log 2>&1 || { cat build/game/build.log; exit 1; }
 	@cd build/room && ../game/Vvault_game
+
+.PHONY: quick replay capture models
+models: doctor art
+	@sh scripts/model.sh fast
+	@sh scripts/model.sh rtl
+
+quick replay capture: models
+	@sh scripts/replay.sh $@
+
+.PHONY: play play-rtl
+play play-rtl: doctor art
+	@sh scripts/model.sh $@
+	@cd build/room && ../model-$@/Vmachine
