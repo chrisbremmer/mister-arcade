@@ -24,3 +24,10 @@ Architecture proposal: 320×240 logical raster, 60 Hz, tile/sprite hardware, con
 Follow the [M0 acceptance plan](M0.md). The owner authorizes regular commits and pushes of reviewed M0 work to `m0/baseline` on the public `chrisbremmer/mister-arcade` repository. Verify the fetch and push URLs, remote base, exact diff and commit metadata before each push. Confirm the remote SHA afterwards. Use explicit paths and keep tool downloads and upstream checkouts outside tracked source.
 
 Only HQ pushes. Keep main unchanged. Merges, releases, other publication, hardware deployment, vendor agreement acceptance, paid services and permission changes are outside this approval. Report blocked gates explicitly.
+
+## M1 checkpoints
+
+The owner approved The Ember Vault on `m1/arcade-demo` based on `aab8948`.
+Apply the same independent review, QA and public checkpoint rules as M0.
+Use the [M1 gates](M1.md). Keep the reference template build separate.
+No changes to main, releases, merges or deployment are authorized.

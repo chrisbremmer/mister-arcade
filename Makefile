@@ -8,7 +8,7 @@ endif
 
 .PHONY: test doctor fetch verify host sim fit-input fpga probe-pull probe
 
-test: host sim
+test: host sim bench stress
 
 doctor:
 	@set -e; for tool in git make $(CXX) python3 verilator; do command -v "$$tool"; done
@@ -41,3 +41,19 @@ probe-pull:
 
 probe:
 	@sh scripts/amd64-probe.sh
+
+.PHONY: bench
+bench: doctor
+	@mkdir -p build/bench
+	@verilator --cc --exe --build -j 4 --top-module bench --Mdir build/bench \
+	    -CFLAGS "-O3 -std=c++17" rtl/vault_raster.sv rtl/vault_audio.sv sim/bench.sv \
+	    "$(CURDIR)/tests/bench.cpp" > build/bench/build.log 2>&1 || { cat build/bench/build.log; exit 1; }
+	@build/bench/Vbench
+
+.PHONY: stress
+stress: doctor
+	@mkdir -p build/video
+	@verilator --cc --exe --build -j 4 --top-module vault_video --Mdir build/video \
+	    -CFLAGS "-O3 -std=c++17" rtl/vault_video.sv "$(CURDIR)/tests/video.cpp" \
+	    > build/video/build.log 2>&1 || { cat build/video/build.log; exit 1; }
+	@run=$$(mktemp -d build/stress.XXXXXXXX) && cd "$$run" && ../video/Vvault_video
