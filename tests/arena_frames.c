@@ -79,5 +79,11 @@ int main(int argc, char **argv)
     assert(attacks == (build == ASHSTEP ? 7 : 9));
     assert(a.best[build] == a.score && !a.best[!build]);
     assert(fight_slots <= 48 && max_line <= 14);
+    game_init(0);
+    game_step(ATTACK,0,&frame);
+    for (int i = 0; i < 68; ++i) game_step(UP,0,&frame);
+    for (int i = 0; i < 5; ++i) game_step(UP|ATTACK,0,&frame);
+    game_step(PAUSE,0,&frame);
+    assert(a.paused && occupancy() <= 14);
     pileup();
 }

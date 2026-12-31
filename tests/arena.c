@@ -102,6 +102,18 @@ static void builds(void)
     run(20,0);
     assert(a.hearts == 3);
 
+    // Releasing while paused consumes the charge. Holding across both
+    // edges keeps it available for a deliberate release during play.
+    for (int hold = 0; hold <= ATTACK; hold += ATTACK) {
+        begin(BELLBREAKER);
+        run(24,ATTACK);
+        step(PAUSE | ATTACK);
+        step(hold);
+        step(PAUSE | hold);
+        step(0);
+        assert(a.swing == (hold ? 18 : 0));
+    }
+
     // Perfect evade through a projectile, followed by a piercing strike.
     begin(ASHSTEP);
     a.shots[0] = (struct Shot){.x=160,.y=148,.life=5,.dy=512};
@@ -210,6 +222,41 @@ static void pillars(void)
     assert(a.hearts == 3 && !a.shots[0].life);
     run(6,DASH|UP);
     assert(a.y == 120);
+
+    // At the bottom corner a clear center line does not guarantee that
+    // an eight-pixel body or bolt can follow it. Do not loop in place.
+    game_init(0);
+    step(ATTACK);
+    run(72,LEFT);
+    run(31,UP);
+    assert(a.x == 52 && a.y == 115);
+    run(900,0);
+    assert(a.mode == DEFEAT);
+    for (int kind = HOUND; kind <= SPITTER; ++kind) {
+        begin(ASHSTEP);
+        a.x = 52;
+        a.y = 115;
+        f = foe(kind,84,115,HUNT,0);
+        run(250,0);
+        assert(a.hearts < 3);
+    }
+
+    for (int kind = HOUND; kind <= SPITTER; ++kind) {
+        begin(ASHSTEP);
+        a.x = 44;
+        a.y = 74;
+        foe(kind,45,73,HUNT,0);
+        run(60,0);
+        assert(a.hearts == 2);
+    }
+    game_init(0);
+    step(0);
+    step(ATTACK);
+    step(0);
+    for (int i = 0; i < 1000 && a.mode == FIGHT; ++i)
+        step(DOWN | LEFT | (i%30 ? 0 : ATTACK) | (i%36 ? 0 : DASH));
+    run(900,0);
+    assert(a.mode == DEFEAT);
 
     // Static goals on both sides of every pillar, including aligned
     // and tangent approaches. Require a clear route to slam range.

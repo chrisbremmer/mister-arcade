@@ -54,8 +54,10 @@ static void select_build(struct List *list)
     pose(list, 144, 81, (hammer ? 120 : 84) + offset * 4, hammer ? 14 : 8, 0);
     sprite(list, 152, 103, 44, 12, 0);
     text(list, hammer ? 94 : 118, 124, hammer ? "BELLBREAKER" : "ASHSTEP", bank);
-    text(list, 94, 146, hammer ? "HOLD   SLAM" : "HOLD FLURRY", 8);
-    if (hammer) sprite(list, 153, 146, 252, 10, 0);
+    if (a.frame & 128)
+        text(list, 88, 146, "A HIT B DASH", 8);
+    else
+        text(list, hammer ? 94 : 82, 146, hammer ? "HOLD A SLAM" : "HOLD A FLURRY", 8);
     text(list, 118, 182, "A START", 13);
     label(list, 112, 202, 238, 10);
     number(list, 208, 202, a.best[a.build], 5, 8);
@@ -89,10 +91,9 @@ static void hud(struct List *list, unsigned overflow)
 {
     for (int i = 0; i < 3; ++i)
         sprite(list, 5 + 14*i, 3, i < a.hearts ? 60 : 254, 13, 0);
-    sprite(list, 50, 3, 70 - (a.cooldown + 3)/4, 13, 0);
+    sprite(list, 50, 3, a.paused ? 71 : 70 - (a.cooldown + 3)/4, 13, 0);
     label(list, 130, 3, 246, 13);
     number(list, 178, 3, a.wave, 1, 13);
-    if (a.paused) sprite(list, 190, 3, 71, 13, 0);
     if (a.diagnostic) {
         for (int i = 0; i < 3; ++i)
             sprite(list, 284 + 8*i, 4, 72 + ((overflow >> (8 - 4*i)) & 15), 13, 0);

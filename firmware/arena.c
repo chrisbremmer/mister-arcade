@@ -26,17 +26,28 @@ static int clear_at(int x, int y)
 
 // Segment vs. each pillar using separating axes. Coordinates doubled
 // so a rectangle covers exactly the solid pixels, including its edges.
-static int visible(int x, int y, int tx, int ty)
+static int path_clear(int x, int y, int tx, int ty, int moving)
 {
     int dx = tx-x, dy = ty-y;
-    if (x >= 80 && x < 240 && tx >= 80 && tx < 240) return 1;
+    // Moving attacks must fit the same foot probes as clear_at. For the
+    // NW pillar that excludes x=53..83, y=95..115. A slash needs only
+    // point visibility. Rounding a Q8 trajectory toward its start may
+    // clip a corner. Allow extra cross-axis clearance near tangents.
+    int width = moving ? 31 : 24, height = moving ? 21 : 16;
+    if (x >= 84 && x < 236 && tx >= 84 && tx < 236) return 1;
     for (int i = 0; i < 4; ++i) {
         int px = i & 1 ? 503 : 135, py = i & 2 ? 351 : 207;
-        int u = x + tx - px, v = y + ty - py;
-        if (mag(u) <= 24 + mag(dx) && mag(v) <= 16 + mag(dy) &&
-            mag(u*dy - v*dx) <= 24*mag(dy) + 16*mag(dx)) return 0;
+        int u = x + tx - px - moving, v = y + ty - py - 3*moving;
+        if (mag(u) <= width + mag(dx) && mag(v) <= height + mag(dy) &&
+            mag(u*dy - v*dx) <= width*mag(dy) + height*mag(dx) +
+            (moving ? 3*(mag(dx) + mag(dy)) : 0)) return 0;
     }
     return 1;
+}
+
+static int visible(int x, int y, int tx, int ty)
+{
+    return path_clear(x,y,tx,ty,0);
 }
 
 static void wave(int number)
@@ -326,12 +337,16 @@ static int shots(void)
         --s->life;
         s->rx += s->dx;
         s->ry += s->dy;
-        s->x += s->rx/256;
-        s->y += s->ry/256;
+        int x = s->x + s->rx/256, y = s->y + s->ry/256;
         s->rx %= 256;
         s->ry %= 256;
-        if (!clear_at(s->x,s->y)) s->life = 0;
-        else if (square(s->x-a.x) + square(s->y-a.y) <= square(9)) {
+        // At point-blank range the first step can cross the outer wall.
+        // Resolve contact at the last valid position before expiring.
+        if (clear_at(x,y)) {
+            s->x = x;
+            s->y = y;
+        } else s->life = 0;
+        if (square(s->x-a.x) + square(s->y-a.y) <= square(9)) {
             s->life = 0;
             sound |= danger();
         }
@@ -378,7 +393,8 @@ static int hunt(struct Foe *f, int *commits, int *reserved)
     int dx = a.x-f->x, dy = a.y-f->y;
     int range = square(dx)+square(dy);
     if (dx) f->left = dx < 0;
-    int covered = range <= square(reach[f->kind]) && visible(f->x,f->y,a.x,a.y);
+    int covered = range <= square(reach[f->kind]) &&
+                  path_clear(f->x,f->y,a.x,a.y,f->kind != WARDEN);
     if (covered && !a.attack_wait && *commits < 2 &&
         (f->kind != SPITTER || *reserved < MAX_SHOTS)) {
         f->state = WINDUP;
@@ -444,13 +460,13 @@ static int enemies(void)
             if (clear_at(x,y)) {
                 f->x = x;
                 f->y = y;
-                if (square(a.x-x) + square(a.y-y) <= square(12)) {
-                    sound |= danger();
-                    // A bite ends on contact, even if the player evaded it.
-                    f->state = RECOVER;
-                    f->timer = 42;
-                }
             } else f->timer = 0;
+            if (square(a.x-f->x) + square(a.y-f->y) <= square(12)) {
+                sound |= danger();
+                // A bite ends on contact, even if the player evaded it.
+                f->state = RECOVER;
+                f->timer = 42;
+            }
         }
         if (!f->timer) {
             if (f->state == POUNCE || f->state == SLAM) {
@@ -483,6 +499,7 @@ static int advance(int pad)
     }
     if (press & PAUSE) a.paused ^= 1;
     if (a.paused || (press & PAUSE)) {
+        if (!(pad & ATTACK)) a.charge = 0;
         a.dash_queue = a.swing_queue = 0;
         return 0;
     }
