@@ -6,7 +6,7 @@ export VERILATOR_ROOT := $(LOCAL)/share/verilator
 export PATH := $(LOCAL)/bin:$(PATH)
 endif
 
-.PHONY: test doctor fetch verify host sim fit-input probe-pull probe
+.PHONY: test doctor fetch verify host sim fit-input fpga probe-pull probe
 
 test: host sim
 
@@ -32,6 +32,9 @@ sim: doctor verify
 
 fit-input:
 	@sh scripts/upstream.sh export
+
+fpga:
+	@sh scripts/upstream.sh fit
 
 probe-pull:
 	@sh scripts/amd64-probe.sh pull

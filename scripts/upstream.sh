@@ -29,9 +29,12 @@ for file in rtl/mycore.v rtl/cos.sv; do
     git -C "$dir" cat-file blob "$pin:$file" | cmp - "$dir/$file"
 done
 echo "Verified Template_MiSTer $pin"
-if [ "$1" = export ]; then
+if [ "$1" = export ] || [ "$1" = fit ]; then
     out=$(mktemp -d build/fit.XXXXXXXX)
     git -C "$dir" archive --format=tar "$pin" > "$out/source.tar"
+    if [ "$1" = fit ]; then
+        exec sh scripts/fit.sh "$out"
+    fi
     mkdir "$out/Template"
     tar -xf "$out/source.tar" -C "$out/Template"
     echo "Clean fit input only: $out/Template"
