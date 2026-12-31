@@ -65,7 +65,8 @@ make play
 | `make endurance` | Compare 3,600 continuous frames across all three models |
 | `make fpga-m2` | Fit the programmable core in the prepared [isolated Quartus builder](docs/QUARTUS.md) |
 
-See the [M2 results and limits](docs/M2-RESULTS.md), [firmware interface](docs/M2.md),
+See the [M3 local results and open playtest](docs/M3-RESULTS.md),
+[M2 results and limits](docs/M2-RESULTS.md), [firmware interface](docs/M2.md),
 [M1 design](docs/M1.md),
 [M1 results](docs/M1-RESULTS.md), [M0 results](docs/M0-RESULTS.md)
 and [workflow](docs/WORKFLOW.md). Physical compatibility remains pending

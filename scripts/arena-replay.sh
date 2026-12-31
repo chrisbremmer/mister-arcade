@@ -33,3 +33,6 @@ for build in 0 1; do
         fi
     )
 done
+if [ "$mode" = replay ] || [ "$mode" = capture ]; then
+    (cd "$out" && shasum -a 256 -c ../../tests/m3.sha256)
+fi

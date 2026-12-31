@@ -133,6 +133,8 @@ int main(int argc, char **argv) {
         CHECK(m.loaded && !m.armed);
         command(false,0x1e,0);
         expect_input(0,160,84);
+        // Right must switch builds again. In combat it would move x.
+        expect_input(1,160,120);
         transfer(1,room);
         expect_input(1,161);
         std::puts("HPS bus model: trial menu, start, dash, reset and return to training OK");
