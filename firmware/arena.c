@@ -262,7 +262,9 @@ static int player(int pad)
     }
     if (!a.swing && !a.dash) {
         if (dir) a.facing = dir;
-        int follow = a.charge == 24 && !(pad & ATTACK);
+        // A new press while fully charged proves a release occurred
+        // during hitstop, even if the button is held at resume.
+        int follow = a.charge == 24 && (!(pad & ATTACK) || a.swing_queue);
         int flurry = a.build == ASHSTEP && a.charge == 18 && (pad & ATTACK);
         if (!(pad & ATTACK)) a.charge = 0;
         if (follow || flurry || a.swing_queue) {
@@ -507,6 +509,8 @@ static int advance(int pad)
     if (press & DASH) a.dash_queue = 4;
     if (a.ticks < 59999) ++a.ticks;
     if (a.freeze) {
+        // A partial hold must be continuous to charge or start a flurry.
+        if (!(pad & ATTACK) && a.charge < 24) a.charge = 0;
         --a.freeze;
         return 0;
     }

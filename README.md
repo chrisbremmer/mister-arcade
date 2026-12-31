@@ -54,7 +54,8 @@ make play
 | `make arena-firmware` | Build `build/firmware/trial.evf` for the M3 graphics core |
 | `make arena-test` | Exercise gameplay, ROM layout and both recorded clears |
 | `make arena-replay` | Compare two complete runs on native C and the RV32IM machine |
-| `make arena-capture` | Also save raw RGB and stereo PCM in the printed evidence directory |
+| `make arena-capture` | Save raw RGB, PCM, PNG, WAV and optional MP4 with FFmpeg |
+| `make arena-bridge` | Exercise training → arena → training EVF swaps through the MiSTer bus model |
 | `make play-rtl` | Play M3 in a slower RV32IM simulation with audio checked offscreen |
 | `make fpga-m3` | Fit the [M3 graphics core](docs/M3.md) in the [isolated builder](docs/QUARTUS.md) |
 | `make firmware` | Build `build/firmware/ember-vault.evf` and `vault-test.evf` |

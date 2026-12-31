@@ -28,5 +28,8 @@ for build in 0 1; do
         cmp native.txt rtl.txt
         cmp native-events.txt events.txt
         shasum -a 256 rtl.txt
+        if [ "$mode" = capture ]; then
+            python3 ../../../tools/capture.py "$count"
+        fi
     )
 done

@@ -3,6 +3,7 @@
 #include "Vbridge.h"
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -79,16 +80,17 @@ void transfer(unsigned index,const Bytes &bytes) {
     CHECK(!m.downloading);
 }
 
-void expect_first_step(unsigned x) {
-    command(false,0x02,1); // Joystick 0, right
-    CHECK(m.pad==1);
+void expect_input(unsigned pad, unsigned x) {
+    command(false,0x02,pad); // Joystick 0
+    CHECK(m.pad==pad);
     for (unsigned n=0;n<1000000 && !m.committed;++n) clocks();
     CHECK(m.armed && m.loaded && m.committed && m.x==x && !m.fault && !m.indicator);
     command(false,0x02,0);
 }
 }
 
-int main() {
+int main(int argc, char **argv) {
+    CHECK(argc==1 || (argc==2 && !std::strcmp(argv[1],"trial")));
     m.reset=1;
     clocks(32);
     m.reset=0;
@@ -97,19 +99,36 @@ int main() {
     transfer(2,room);
     CHECK(!m.loaded && !m.fault);
     transfer(1,room);
-    expect_first_step(161);
+    expect_input(1,161);
     command(false,0x1e,1); // OSD soft reset retains verified code.
     clocks(32);
     CHECK(m.loaded && !m.armed);
     command(false,0x1e,0);
-    expect_first_step(161);
+    expect_input(1,161);
     transfer(1,image("vault-test.evf"));
-    expect_first_step(162);
+    expect_input(1,162);
+    if (argc == 2) {
+        // Load the larger arena through the real file-transfer state
+        // machine, select Bellbreaker, dash, then reset back to selection.
+        transfer(1,image("trial.evf"));
+        expect_input(0,160);
+        expect_input(1,160);
+        expect_input(16,160);
+        expect_input(1 | 32,166);
+        command(false,0x1e,1);
+        clocks(32);
+        CHECK(m.loaded && !m.armed);
+        command(false,0x1e,0);
+        expect_input(1,160);
+        transfer(1,room);
+        expect_input(1,161);
+        std::puts("HPS bus model: trial menu, start, dash, reset and return to training OK");
+    }
     room.pop_back();
     transfer(1,room);
     clocks(64);
     CHECK(!m.loaded && m.fault==1 && m.indicator);
     transfer(1,image("ember-vault.evf"));
-    expect_first_step(161);
+    expect_input(1,161);
     std::puts("HPS bus model: index, byte stream, chunks, joystick, OSD reset, swap and recovery OK");
 }

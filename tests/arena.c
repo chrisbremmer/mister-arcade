@@ -114,6 +114,20 @@ static void builds(void)
         assert(a.swing == (hold ? 18 : 0));
     }
 
+    // Releasing and pressing again entirely in hitstop still discharges.
+    begin(BELLBREAKER);
+    run(24,ATTACK);
+    a.freeze = 2;
+    step(0);
+    run(2,ATTACK);
+    assert(a.move == HEAVY && a.swing == 18);
+    begin(ASHSTEP);
+    run(15,ATTACK);
+    a.freeze = 2;
+    step(0);
+    run(5,ATTACK);
+    assert(a.move == LIGHT);
+
     // Perfect evade through a projectile, followed by a piercing strike.
     begin(ASHSTEP);
     a.shots[0] = (struct Shot){.x=160,.y=148,.life=5,.dy=512};

@@ -45,6 +45,33 @@ static void pileup(void)
     assert(occupancy() == 16);
 }
 
+// Replay the same opening, then evade without attacking so all four
+// slots fill. The ordinary victory routes dispatch enemies too quickly.
+static void crowd(FILE *inputs)
+{
+    rewind(inputs);
+    game_init(0);
+    int pad;
+    while (a.wave != 3) {
+        assert(fscanf(inputs,"%d",&pad) == 1);
+        game_step(pad,0,&frame);
+    }
+    uint32_t seed = 2;
+    int direction = 0, full = 0;
+    for (int i = 0; i < 950 && a.mode == FIGHT; ++i) {
+        seed = 1664525u*seed + 1013904223u;
+        if (i%24 == 0) direction = seed >> 28;
+        game_step(direction | (i%39 == 33 ? DASH : 0),0,&frame);
+        occupancy();
+        int live = 0;
+        for (int j = 0; j < MAX_FOES; ++j) live += !!a.foes[j].state;
+        full += live == 4 && a.mode == FIGHT;
+    }
+    printf("Crowded wave: %d full updates, peaks %d active slots, %d/line\n",
+           full,fight_slots,max_line);
+    assert(full >= 500 && fight_slots <= 48 && max_line <= 14);
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 3);
@@ -69,7 +96,6 @@ int main(int argc, char **argv)
         if (foes > peak_foes) peak_foes = foes;
     }
     assert(feof(inputs) && !ferror(inputs));
-    fclose(inputs);
     printf("build %d: %d updates, %d clear ticks, %d kills, %d dodges, %d seals, "
            "%d points, moves %x, peaks %d foes, %d active slots, %d including menus, %d/line\n",
            build,updates,a.ticks,a.kills,a.dodges,a.preserved,a.score,attacks,
@@ -79,6 +105,8 @@ int main(int argc, char **argv)
     assert(attacks == (build == ASHSTEP ? 7 : 9));
     assert(a.best[build] == a.score && !a.best[!build]);
     assert(fight_slots <= 48 && max_line <= 14);
+    crowd(inputs);
+    fclose(inputs);
     game_init(0);
     game_step(ATTACK,0,&frame);
     for (int i = 0; i < 68; ++i) game_step(UP,0,&frame);

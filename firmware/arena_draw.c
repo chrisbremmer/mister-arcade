@@ -57,7 +57,7 @@ static void select_build(struct List *list)
     if (a.frame & 128)
         text(list, 88, 146, "A HIT B DASH", 8);
     else
-        text(list, hammer ? 94 : 82, 146, hammer ? "HOLD A SLAM" : "HOLD A FLURRY", 8);
+        text(list, hammer ? 76 : 82, 146, hammer ? "HOLD A RELEASE" : "HOLD A FLURRY", 8);
     text(list, 118, 182, "A START", 13);
     label(list, 112, 202, 238, 10);
     number(list, 208, 202, a.best[a.build], 5, 8);

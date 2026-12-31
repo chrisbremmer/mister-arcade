@@ -1,9 +1,10 @@
-"""Package 600 frames of actual core output, retaining the raw traces on failure."""
+"""Package actual core output, retaining the raw traces on failure."""
 import hashlib
 from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import wave
 import zlib
 
@@ -24,13 +25,23 @@ def png(raw, scale):
             chunk(b'IDAT', zlib.compress(rows, 9)) + chunk(b'IEND', b''))
 
 
-def package():
+def package(count=600):
     video, sound = Path('video.rgb'), Path('sound.pcm')
     size = 320*240*3
-    if video.stat().st_size != 600*size or sound.stat().st_size != 480504*4:
+    # Match the capture phase after cold reset in sim/engine.h.
+    def audio_at(n):
+        return n*24576//50000
+
+    warm = 398*240*8
+    offset = audio_at(32)+4
+    samples = (audio_at(warm+834208*count)-offset)//512 - (audio_at(warm)-offset)//512
+    if video.stat().st_size != count*size or sound.stat().st_size != samples*4:
         raise ValueError('Incomplete capture')
     with video.open('rb') as source:
-        for frame in (0, 58, 84, 118, 157, 225, 277, 326, 385, 446, 552):
+        frames = (0, 58, 84, 118, 157, 225, 277, 326, 385, 446, 552)
+        if count > 600:
+            frames = (0, 110, 275, 350, *range(600,count,120), count-1)
+        for frame in frames:
             source.seek(size*frame)
             raw = source.read(size)
             Path(f'frame-{frame:03}.png').write_bytes(png(raw, 1))
@@ -62,4 +73,10 @@ def package():
 
 
 if __name__ == '__main__':
-    package()
+    if len(sys.argv) > 1:
+        count = int(sys.argv[1])
+        if not 600 <= count <= 12000:
+            raise ValueError("Invalid frame count")
+        package(count)
+    else:
+        package()

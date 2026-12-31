@@ -234,3 +234,9 @@ arena-test: arena-host arena-rom-test arena-frames
 
 arena-quick arena-replay arena-capture: arena-frames arena-models
 	@sh scripts/arena-replay.sh $(subst arena-,,$@)
+
+.PHONY: arena-bridge
+arena-bridge: bridge arena-art arena-firmware
+	@run=$$(mktemp -d build/trial-hps.XXXXXXXX) && \
+	    cp build/arena/*.hex build/firmware/ember-vault.evf build/firmware/vault-test.evf \
+	        build/firmware/trial.evf "$$run/" && cd "$$run" && ../bridge/Vbridge trial
