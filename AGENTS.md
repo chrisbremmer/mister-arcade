@@ -23,7 +23,7 @@ Select only the agents needed for each milestone. Use isolated worktrees/branche
 7. Report exact commit/diff, commands, results, limitations and recommended next action. No pretend pass when toolchains or physical hardware are absent.
 
 ## Safety and publication
-M0 and M1 authorize regular commits and normal pushes of independently reviewed, public-safe checkpoints to their respective feature branches (`m0/baseline` and `m1/arcade-demo`) of `https://github.com/chrisbremmer/mister-arcade.git`. Verify origin, base, exact diff and pushed SHA. Keep private agent settings, vendor installers, generated configuration, ROMs, BIOS, saves, credentials, personal information and unreviewed third-party material out of Git.
+M0, M1 and M2 authorize regular commits and normal pushes of independently reviewed, public-safe checkpoints to their respective feature branches (`m0/baseline`, `m1/arcade-demo` and `m2/riscv-firmware`) of `https://github.com/chrisbremmer/mister-arcade.git`. Verify origin, base, exact diff and pushed SHA. Keep private agent settings, vendor installers, generated configuration, ROMs, BIOS, saves, credentials, personal information and unreviewed third-party material out of Git.
 
 Separate approval is required for main or protected branch updates, merges, releases, other publication, asset uploads and hardware deployment. Do not change account access, machine-wide configuration, credentials, paid services or security settings. Use only necessary project-scoped tools. Stop before accepting vendor agreements, incurring charges or making unexpected system-wide changes.
 Review upstream licenses and asset provenance before distribution. License remains a decision, not a chosen default. Keep secrets and build outputs out of source control.

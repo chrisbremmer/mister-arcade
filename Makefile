@@ -1,4 +1,4 @@
-# Offline by default. Only fetch and probe-pull use the network.
+# Offline by default. Only fetch, fetch-cpu and probe-pull use the network.
 SHELL := /bin/sh
 LOCAL := $(CURDIR)/build/tools/verilator/5.054
 ifneq ($(wildcard $(LOCAL)/bin/verilator),)
@@ -84,3 +84,11 @@ quick replay capture: models
 play play-rtl: doctor art
 	@sh scripts/model.sh $@
 	@cd build/room && ../model-$@/Vmachine
+
+.PHONY: fetch-cpu verify-cpu boot-image
+fetch-cpu:
+	@sh scripts/pico.sh fetch
+verify-cpu:
+	@sh scripts/pico.sh verify
+boot-image:
+	@sh scripts/firmware.sh check firmware/check.c

@@ -31,3 +31,11 @@ The owner approved The Ember Vault on `m1/arcade-demo` based on `aab8948`.
 Apply the same independent review, QA and public checkpoint rules as M0.
 Use the [M1 gates](M1.md). Keep the reference template build separate.
 No changes to main, releases, merges or deployment are authorized.
+
+## M2 checkpoints
+
+The owner approved the [M2 firmware plan](M2.md) on `m2/riscv-firmware`
+from `df22087`. Continue M1's independent review, QA, commit and push rules
+on this branch only. Keep generated firmware, maps, third-party source
+and synthesis artifacts local. Hardware deployment, releases and merges
+remain separate decisions.
