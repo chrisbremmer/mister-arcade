@@ -18,6 +18,14 @@ output_files/
 *.sav
 *.rbf
 .codex/
+!/.codex/
+/.codex/*
+!/.codex/agents/
+/.codex/agents/**
+!/.codex/agents/arcade_fpga.toml
+!/.codex/agents/arcade_gameplay.toml
+!/.codex/agents/arcade_reviewer.toml
+!/.codex/agents/arcade_qa.toml
 *.sof
 *.qdz
 *.run
