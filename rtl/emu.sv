@@ -8,7 +8,12 @@ module emu (
         "J1,Attack,Dash,Pause,Diagnostics;",
         "jn,A,B,Start,Select;",
         "R[0],Reset;",
+`ifdef VAULT_M2
+        "F1,EVF,Load firmware;",
+        "V,v2;"
+`else
         "V,v1;"
+`endif
     };
     wire [31:0] pad;
     wire [127:0] status;
@@ -16,20 +21,42 @@ module emu (
     wire forced, core_clk, locked;
     vault_clock pll(.refclk(CLK_50M), .video(core_clk), .locked(locked));
     wire restart = RESET | !locked | status[0] | buttons[1];
+`ifdef VAULT_M2
+    wire [15:0] index;
+    wire download, ld_wr;
+    wire [26:0] ld_addr;
+    wire [7:0] ld_data;
+    wire [31:0] fault;
+    wire downloading = download && index[7:0] == 8'd1;
+`endif
     hps_io #(.CONF_STR(MENU)) bridge (
         .clk_sys(core_clk), .HPS_BUS(HPS_BUS), .joystick_0(pad),
         .status(status), .buttons(buttons), .forced_scandoubler(forced),
+`ifdef VAULT_M2
+        .ioctl_index(index), .ioctl_download(download), .ioctl_wr(ld_wr),
+        .ioctl_addr(ld_addr), .ioctl_dout(ld_data), .ioctl_wait(1'b0),
+`endif
         .status_menumask(16'd0), .EXT_BUS(), .gamma_bus()
     );
     // The shell samples this persistent diagnostic in the reference domain.
     wire missed;
     (* preserve *) reg [1:0] indicator = 2'b00;
-    always @(posedge CLK_50M) indicator <= {indicator[0],missed};
+`ifdef VAULT_M2
+    reg problem;
+    always @(posedge core_clk) problem <= missed || (|fault);
+`else
+    wire problem = missed;
+`endif
+    always @(posedge CLK_50M) indicator <= {indicator[0],problem};
     assign LED_USER = indicator[1];
 
     vault_core machine(
         .clk(core_clk), .clk_audio(CLK_AUDIO),
         .async_reset(restart), .missed(missed),
+`ifdef VAULT_M2
+        .downloading(downloading), .ld_wr(ld_wr), .ld_addr(ld_addr),
+        .ld_data(ld_data), .fault(fault),
+`endif
         .pad(pad[7:0]), .double_request(forced),
         .ce(CE_PIXEL), .de(VGA_DE), .hs(VGA_HS), .vs(VGA_VS),
         .rgb({VGA_R,VGA_G,VGA_B}), .left(AUDIO_L), .right(AUDIO_R)

@@ -10,12 +10,22 @@ MODULES = ('vault_raster', 'vault_audio', 'vault_game', 'vault_video',
            'vault_core', 'emu')
 
 
-def overlay(directory):
+def overlay(directory, cpu):
     art.generate(directory / 'rom')
     files = {f'rtl/{name}.sv': Path(f'rtl/{name}.sv').read_bytes()
              for name in MODULES}
     qip = ''.join(f'set_global_assignment -name SYSTEMVERILOG_FILE {name}\n'
                   for name in files)
+    if cpu:
+        qip = qip.replace('rtl/vault_game.sv', 'rtl/vault_soc.sv')
+        del files['rtl/vault_game.sv']
+        for name in ('rtl/vault_soc.sv', 'rtl/vault_loader.sv'):
+            files[name] = Path(name).read_bytes()
+        files['rtl/picorv32.v'] = Path('build/pico/picorv32.v').read_bytes()
+        files['rtl/COPYING'] = Path('build/pico/COPYING').read_bytes()
+        qip += ('set_global_assignment -name VERILOG_MACRO "VAULT_M2=1"\n'
+                'set_global_assignment -name SYSTEMVERILOG_FILE rtl/vault_loader.sv\n'
+                'set_global_assignment -name VERILOG_FILE rtl/picorv32.v\n')
     files['files.qip'] = (qip + 'set_global_assignment -name SDC_FILE Template.sdc\n').encode()
     # sys/pll_q17.qip references this project-owned clock entry point.
     files['rtl/pll.qip'] = (b'set_global_assignment -name SYSTEMVERILOG_FILE '
@@ -38,4 +48,4 @@ def overlay(directory):
 
 
 if __name__ == '__main__':
-    overlay(Path(sys.argv[1]))
+    overlay(Path(sys.argv[1]), sys.argv[2:] == ['cpu'])

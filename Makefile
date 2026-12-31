@@ -92,3 +92,27 @@ verify-cpu:
 	@sh scripts/pico.sh verify
 boot-image:
 	@sh scripts/firmware.sh check firmware/check.c
+
+.PHONY: fpga-m2
+fpga-m2:
+	@sh scripts/upstream.sh cpu
+
+.PHONY: collision firmware game-host native-game
+collision: art
+	@python3 tools/solid.py
+
+firmware: collision
+	@sh scripts/firmware.sh ember-vault firmware/main.c firmware/game.c
+	@sh scripts/firmware.sh vault-test -DVAULT_VARIANT=1 firmware/main.c firmware/game.c
+
+native-game: collision
+	@$(CC) -std=c17 -Wall -Wextra -Werror -pedantic -O2 -ffreestanding -Ibuild/room \
+	    -c firmware/game.c -o build/native_vault.o
+
+game-host: doctor native-game
+	@mkdir -p build/game-host
+	@verilator --cc --exe --build -j 4 --top-module vault_game --Mdir build/game-host \
+	    -CFLAGS "-O3 -std=c++17" rtl/vault_game.sv "$(CURDIR)/tests/game_host.cpp" \
+	    "$(CURDIR)/build/native_vault.o" > build/game-host/build.log 2>&1 || \
+	    { tail -40 build/game-host/build.log; exit 1; }
+	@cd build/room && ../game-host/Vvault_game
