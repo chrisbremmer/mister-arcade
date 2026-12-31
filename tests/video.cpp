@@ -17,8 +17,8 @@ template<class Pattern> void fixture(const char *name, int size, Pattern pattern
     if (std::fclose(file)) std::exit(1);
 }
 
-int tile(int id, int u, int v) { return (id + u + 3*v) % 16; }
-int ink(int id, int u, int v) { return (id + 3*u + 5*v) % 16; }
+int tile(int id, int u, int v) { return (id + (id >> 4) + u + 3*v) % 16; }
+int ink(int id, int u, int v) { return (id + (id >> 4) + 3*u + 5*v) % 16; }
 unsigned palette(int idx) { return 0x010101u * idx; }
 
 struct Sprite {

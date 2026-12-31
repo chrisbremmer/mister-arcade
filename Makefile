@@ -8,7 +8,7 @@ endif
 
 .PHONY: test doctor fetch verify host sim fit-input fpga probe-pull probe
 
-test: host sim bench stress
+test: host sim bench stress game
 
 doctor:
 	@set -e; for tool in git make $(CXX) python3 verilator; do command -v "$$tool"; done
@@ -57,3 +57,17 @@ stress: doctor
 	    -CFLAGS "-O3 -std=c++17" rtl/vault_video.sv "$(CURDIR)/tests/video.cpp" \
 	    > build/video/build.log 2>&1 || { cat build/video/build.log; exit 1; }
 	@run=$$(mktemp -d build/stress.XXXXXXXX) && cd "$$run" && ../video/Vvault_video
+
+.PHONY: fpga-m1 game art
+fpga-m1:
+	@sh scripts/upstream.sh vault
+
+art:
+	@python3 tools/art.py build/room
+
+game: doctor art
+	@mkdir -p build/game
+	@verilator --cc --exe --build -j 4 --top-module vault_game --Mdir build/game \
+	    -CFLAGS "-O3 -std=c++17" rtl/vault_game.sv "$(CURDIR)/tests/game.cpp" \
+	    > build/game/build.log 2>&1 || { cat build/game/build.log; exit 1; }
+	@cd build/room && ../game/Vvault_game

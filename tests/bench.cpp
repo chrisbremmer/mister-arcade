@@ -39,7 +39,7 @@ int main() {
         check(!m.left && !m.right && !m.fired, "silent reset");
         m.reset=0;
         uint64_t h=14695981039346656037ULL;
-        int fires=0;
+        int fires=0, voice_peak=0;
         for (int i=0; i<17000*512; ++i) {
             if (i==511) m.events=effect==6 ? 63 : 1<<effect;
             clock();
@@ -50,12 +50,14 @@ int main() {
             }
             if (m.sample) {
                 for (int16_t channel:{int16_t(m.left),int16_t(m.right)}) {
-                    peak=std::max(peak,std::abs(int(channel)));
+                    voice_peak=std::max(voice_peak,std::abs(int(channel)));
                     h=(h^uint16_t(channel))*1099511628211ULL;
                 }
             }
         }
         check(!m.left && !m.right && fires==1,"envelope or trigger");
+        check(voice_peak>1000, "quiet effect");
+        peak=std::max(peak,voice_peak);
         hashes.insert(h);
     }
     check(hashes.size()==7 && peak>1000 && peak<24576, "effects, peak");

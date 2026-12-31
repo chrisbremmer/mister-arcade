@@ -29,6 +29,12 @@ for file in rtl/mycore.v rtl/cos.sv; do
     git -C "$dir" cat-file blob "$pin:$file" | cmp - "$dir/$file"
 done
 echo "Verified Template_MiSTer $pin"
+if [ "$1" = vault ]; then
+    out=$(mktemp -d build/vault-fit.XXXXXXXX)
+    git -C "$dir" archive --format=tar "$pin" > "$out/upstream.tar"
+    python3 tools/overlay.py "$out"
+    exec sh scripts/fit.sh "$out"
+fi
 if [ "$1" = export ] || [ "$1" = fit ]; then
     out=$(mktemp -d build/fit.XXXXXXXX)
     git -C "$dir" archive --format=tar "$pin" > "$out/source.tar"

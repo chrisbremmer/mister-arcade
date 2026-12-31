@@ -1,0 +1,37 @@
+"""Assemble a deterministic, local-only MiSTer build from the pinned export."""
+from io import BytesIO
+from pathlib import Path
+import sys
+import tarfile
+
+import art
+
+MODULES = ('vault_raster', 'vault_audio', 'vault_game', 'vault_video',
+           'vault_core', 'emu')
+
+
+def overlay(directory):
+    art.generate(directory / 'rom')
+    files = {f'rtl/{name}.sv': Path(f'rtl/{name}.sv').read_bytes()
+             for name in MODULES}
+    qip = ''.join(f'set_global_assignment -name SYSTEMVERILOG_FILE {name}\n'
+                  for name in files)
+    files['files.qip'] = (qip + 'set_global_assignment -name SDC_FILE Template.sdc\n').encode()
+    for rom in sorted((directory / 'rom').glob('*.hex')):
+        files[rom.name] = rom.read_bytes()
+    with tarfile.open(directory / 'upstream.tar') as project, \
+            tarfile.open(directory / 'source.tar', 'x', format=tarfile.GNU_FORMAT) as output:
+        for member in project:
+            name = member.name
+            if name in ('rtl/mycore.v', 'rtl/cos.sv', 'rtl/lfsr.v', 'Template.sv', 'files.qip'):
+                continue
+            if member.isfile():
+                files[name] = project.extractfile(member).read()
+        for name, data in sorted(files.items()):
+            member = tarfile.TarInfo(name)
+            member.size = len(data)
+            output.addfile(member, BytesIO(data))
+
+
+if __name__ == '__main__':
+    overlay(Path(sys.argv[1]))
