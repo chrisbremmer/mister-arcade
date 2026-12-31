@@ -1,0 +1,6 @@
+`verilator_config
+// Pinned mycore tests both 10-bit counters for zero on line 33. The
+// 12-bit phase sum on line 86 wraps at the 10-bit cosine input.
+lint_off -rule WIDTHTRUNC -file "*/rtl/mycore.v" -lines 33
+lint_off -rule WIDTHEXPAND -file "*/rtl/mycore.v" -lines 86
+lint_off -rule WIDTHTRUNC -file "*/rtl/mycore.v" -lines 86

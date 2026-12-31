@@ -1,0 +1,4 @@
+NTSC pixels=638 lines=262 clocks/pixel=2 clocks/frame=334312 frames=3 timing=cb32b0b0e62cec47
+NTSC-2x pixels=638 lines=524 clocks/pixel=1 clocks/frame=334312 frames=3 timing=db677ca28693250f
+PAL pixels=638 lines=312 clocks/pixel=2 clocks/frame=398112 frames=3 timing=2fe0f757fddb6727
+PAL-2x pixels=638 lines=624 clocks/pixel=1 clocks/frame=398112 frames=3 timing=29fd75148d63ea47
