@@ -34,6 +34,7 @@ void replay(int count, std::istream &inputs, bool save) {
         pixels.open("video.rgb",std::ios::binary);
         sound.open("sound.pcm",std::ios::binary);
     }
+    std::ofstream timing("events.txt");
     e.restart();
     unsigned heard=0, broken=0, frames=0;
     auto begin=std::chrono::steady_clock::now();
@@ -42,11 +43,11 @@ void replay(int count, std::istream &inputs, bool save) {
         require(bool(inputs>>pad) && pad<=255,"invalid controller trace");
         // Switch in both directions while the animation is active.
         if (count==8 && i==3) e.restart();
-        e.step(pad,i>=180 && i<300);
+        e.step(pad,i%600>=180 && i%600<300);
         if (count==8 && i==3)
-            require(e.m.px==160 && e.m.py==162 && !e.m.action && !e.received,
+            require(e.state().px==160 && e.state().py==162 && !e.state().action && !e.received,
                     "hot reset while dashing");
-        auto &m=e.m;
+        auto &m=e.state();
         Trace video, audio, state;
         for (auto rgb:e.image) video.add(rgb,3);
         for (auto value:e.audio) audio.add(uint16_t(value),2);
@@ -54,6 +55,7 @@ void replay(int count, std::istream &inputs, bool save) {
         for (unsigned v: {unsigned(m.px),unsigned(m.py),unsigned(m.frame),unsigned(m.action),
                           unsigned(m.cooldown),unsigned(m.paused),unsigned(m.diagnostic),
                           unsigned(m.alive),e.received}) state.add(v,2);
+        if (e.received) timing<<i<<" "<<e.received<<" "<<e.eventSample<<"\n";
         heard |= e.received;
         broken |= (m.alive^7);
         frames+=e.audio.size()/2;
@@ -62,22 +64,27 @@ void replay(int count, std::istream &inputs, bool save) {
         if (save) capture(e,pixels,sound);
         if ((i+1)%60==0) std::cout.flush();
     }
+    timing.close();
+    require(bool(timing),"event log");
     if (save) {
         sound.close(); pixels.close();
         require(bool(sound)&&bool(pixels),"capture close failed");
     }
+#ifdef CPU_GAME
+    std::cerr<<"Peak submission "<<e.peak<<" clocks\n";
+#endif
     double seconds=std::chrono::duration<double>(std::chrono::steady_clock::now()-begin).count();
     std::cerr<<count<<" frames, "<<frames<<" stereo samples, events "<<heard
              <<", broken mask "<<broken<<", "<<seconds<<" s, "<<count/seconds<<" fps\n";
     if (count==8) require(heard==10,"dash or strike missing");
-    if (count==600) require(heard==63 && broken==7,"route missed interactions");
+    if (count>=600) require(heard==63 && broken==7,"route missed interactions");
 }
 }
 int main(int argc, char **argv) try {
     require(argc==3 || argc==4,"usage: replay count pad-file [capture]");
     std::ifstream inputs(argv[2]);
     int count=std::stoi(argv[1]);
-    require(count>0 && count<=600,"frame count out of bounds");
+    require(count>0 && count<=3600,"frame count out of bounds");
     replay(count,inputs,argc==4);
     return 0;
 } catch (const std::exception &exc) {

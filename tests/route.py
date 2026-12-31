@@ -40,4 +40,16 @@ hold(588, 1, strike | up)
 if sys.argv[1:] == ['quick']:
     # The eight-frame regression also requests a hot reset before update 3.
     route = [right | dash, 0, 0, 0, strike, 0, 0, 0]
+if sys.argv[1:] == ['endurance']:
+    # Keep the 600-frame prefix, then vary direction and button edges
+    # without resetting the machine or the audio accumulator.
+    seed = 0x45F1
+    for i in range(3000):
+        seed = (1664525 * seed + 1013904223) & 0xffffffff
+        if i % 17 == 0:
+            direction = seed >> 28
+        route.append(direction | (strike if seed % 23 == 0 else 0)
+                     | (dash if seed % 43 == 0 else 0)
+                     | (debug if i % 311 == 0 else 0)
+                     | (pause if i % 701 in (55, 63) else 0))
 print(*route, sep='\n')

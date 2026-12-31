@@ -43,6 +43,7 @@ struct Player {
     SDL_AudioDeviceID device=0;
     Engine engine;
     bool smoke=std::getenv("VAULT_SMOKE") && std::string(std::getenv("VAULT_SMOKE"))=="1";
+    bool variant=std::getenv("VAULT_TEST_MODE") && std::string(std::getenv("VAULT_TEST_MODE"))=="1";
     int virtualPad=-1;
     bool active=true;
     std::array<int,SDL_NUM_SCANCODES> held{};
@@ -64,6 +65,7 @@ struct Player {
         window=SDL_CreateWindow("The Ember Vault   |   Z  Strike    X  Dash    Return  Pause    R  Reset",
             SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,960,720,
             SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
+        if (window && variant) SDL_SetWindowTitle(window,"The Ember Vault   |   Test firmware rules");
         if (window) renderer=SDL_CreateRenderer(window,-1,0);
         if (renderer) texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB888,
             SDL_TEXTUREACCESS_STREAMING,320,240);
@@ -183,11 +185,11 @@ struct Player {
                     !SDL_RenderClear(renderer) && !SDL_RenderCopy(renderer,texture,nullptr,nullptr), SDL_GetError());
             SDL_RenderPresent(renderer);
             if (smoke) {
-                if (frame==48) require(engine.m.py==99,"move");
-                if (frame==90) require(engine.m.alive==3,"crystal");
-                if (frame==100) require(engine.m.action>>5,"dash");
-                if (frame==110) require(engine.m.paused,"pause");
-                if (frame==120) require(!engine.m.paused && engine.m.py==162,"reset");
+                if (frame==48) require(engine.state().py==(variant ? 78 : 99),"move");
+                if (frame==90) require(engine.state().alive==3,"crystal");
+                if (frame==100) require(engine.state().action>>5,"dash");
+                if (frame==110) require(engine.state().paused,"pause");
+                if (frame==120) require(!engine.state().paused && engine.state().py==162,"reset");
             }
             ++frame;
             next+=std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(period));

@@ -8,7 +8,9 @@ endif
 
 .PHONY: test doctor fetch verify host sim fit-input fpga probe-pull probe
 
-test: host sim bench stress game
+.PHONY: test-m1
+test: test-m1 game-host recovery
+test-m1: host sim bench stress game
 
 doctor:
 	@set -e; for tool in git make $(CXX) python3 verilator; do command -v "$$tool"; done
@@ -77,13 +79,39 @@ models: doctor art
 	@sh scripts/model.sh fast
 	@sh scripts/model.sh rtl
 
-quick replay capture: models
-	@sh scripts/replay.sh $@
+.PHONY: quick-m1 replay-m1 capture-m1
+quick-m1 replay-m1 capture-m1: models
+	@sh scripts/replay.sh $(subst -m1,,$@)
+
+.PHONY: endurance
+quick replay capture endurance: m2-models
+	@sh scripts/m2-replay.sh $@
 
 .PHONY: play play-rtl
-play play-rtl: doctor art
-	@sh scripts/model.sh $@
-	@cd build/room && ../model-$@/Vmachine
+play: doctor native-game
+	@sh scripts/model.sh m2-play
+	@cd build/room && VAULT_TEST_MODE=0 ../model-m2-play/Vmachine
+
+.PHONY: play-test play-test-rtl m2-debugger
+play-test: doctor collision
+	@$(CC) -std=c17 -O2 -ffreestanding -Ibuild/room -DVAULT_VARIANT=1 \
+	    -c firmware/game.c -o build/native_test.o
+	@sh scripts/model.sh m2-play-test
+	@cd build/room && VAULT_TEST_MODE=1 ../model-m2-play-test/Vmachine
+
+m2-debugger: doctor firmware verify-cpu
+	@sh scripts/model.sh m2-play-rtl
+
+play-rtl play-test-rtl: m2-debugger
+	@run=$$(mktemp -d build/play.XXXXXXXX) && \
+	    cp build/room/*.hex "$$run/" && \
+	    cp build/firmware/$(if $(filter play-test-rtl,$@),vault-test,ember-vault).evf "$$run/ember-vault.evf" && \
+	    cd "$$run" && VAULT_TEST_MODE=$(if $(filter play-test-rtl,$@),1,0) ../model-m2-play-rtl/Vmachine
+
+.PHONY: play-m1
+play-m1: doctor art
+	@sh scripts/model.sh play
+	@cd build/room && VAULT_TEST_MODE=0 ../model-play/Vmachine
 
 .PHONY: fetch-cpu verify-cpu boot-image
 fetch-cpu:
@@ -116,3 +144,26 @@ game-host: doctor native-game
 	    "$(CURDIR)/build/native_vault.o" > build/game-host/build.log 2>&1 || \
 	    { tail -40 build/game-host/build.log; exit 1; }
 	@cd build/room && ../game-host/Vvault_game
+
+.PHONY: m2-models
+m2-models: doctor verify-cpu firmware native-game
+	@sh scripts/model.sh fast
+	@sh scripts/model.sh m2-fast
+	@sh scripts/model.sh m2-rtl
+
+.PHONY: soc
+soc: verify-cpu doctor boot-image firmware
+	@sh scripts/firmware.sh fault tests/fault.c
+	@mkdir -p build/soc
+	@verilator --timescale 1ns/1ps --cc --exe --build -j 4 --top-module vault_soc \
+	    --Mdir build/soc -CFLAGS '-O3 -std=c++17' -LDFLAGS '-lz' rtl/vault_soc.sv \
+	    rtl/vault_loader.sv build/pico/picorv32.v "$(CURDIR)/tests/soc.cpp" \
+	    > build/soc/build.log 2>&1 || { tail -40 build/soc/build.log; exit 1; }
+	@build/soc/Vvault_soc
+
+.PHONY: recovery
+recovery: soc
+	@sh scripts/model.sh m2-recovery
+	@run=$$(mktemp -d build/recovery.XXXXXXXX) && \
+	    cp build/room/*.hex build/firmware/ember-vault.evf build/firmware/fault.evf "$$run/" && \
+	    cd "$$run" && ../model-m2-recovery/Vmachine
