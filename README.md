@@ -26,6 +26,7 @@ MiSTer dependency, then `make test`. Use `make replay` to compare 600 frames
 against clock-by-clock RTL or `make capture` to save screenshots and audio.
 With FFmpeg, libx264 and AAC available, capture also writes a video.
 
-See the [M1 design and tests](docs/M1.md), [M0 results](docs/M0-RESULTS.md),
+See [M1 results and limits](docs/M1-RESULTS.md), the [design and tests](docs/M1.md),
+[M0 results](docs/M0-RESULTS.md),
 [isolated Quartus builder](docs/QUARTUS.md) and [workflow](docs/WORKFLOW.md).
 Physical compatibility remains pending board delivery and testing.
