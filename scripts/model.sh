@@ -6,17 +6,23 @@ mkdir -p "$obj"
 flags="-O3 -std=c++17"
 src=sim/replay.cpp
 case "$target" in
-    m2-rtl|m2-play-rtl|m2-recovery)
+    m3-*) flags="$flags -DARENA" ;;
+esac
+case "$target" in
+    m3-rtl|m3-play-rtl|m2-rtl|m2-play-rtl|m2-recovery)
         top=vault_core
         flags="$flags -DCPU_GAME"
         set -- --timescale 1ns/1ps -DVAULT_M2 rtl/vault_audio.sv rtl/vault_raster.sv \
             rtl/vault_video.sv rtl/vault_core.sv rtl/vault_loader.sv rtl/vault_soc.sv build/pico/picorv32.v ;;
-    m2-fast|m2-play|m2-play-test)
+    m3-fast|m3-play|m2-fast|m2-play|m2-play-test)
         top=vault_voices
         flags="$flags -DFAST -DHOST_GAME"
         object=native_vault
         if [ "$target" = m2-play-test ]; then object=native_test; fi
-        set -- rtl/vault_audio.sv "$PWD/build/$object.o" ;;
+        case "$target" in
+            m3-*) set -- rtl/vault_audio.sv "$PWD/build/arena.o" "$PWD/build/arena_draw.o" ;;
+            *) set -- rtl/vault_audio.sv "$PWD/build/$object.o" ;;
+        esac ;;
     rtl|play-rtl)
         top=vault_core
         set -- rtl/vault_audio.sv rtl/vault_raster.sv rtl/vault_game.sv rtl/vault_video.sv rtl/vault_core.sv ;;
@@ -29,7 +35,7 @@ case "$target" in
 esac
 case "$target" in
     m2-recovery) src=tests/recovery.cpp ;;
-    play|play-rtl|m2-play|m2-play-rtl|m2-play-test)
+    m3-play|m3-play-rtl|play|play-rtl|m2-play|m2-play-rtl|m2-play-test)
         command -v sdl2-config >/dev/null || { echo "Need SDL2 with sdl2-config" >&2; exit 1; }
         src=sim/player.cpp
         flags="$flags $(sdl2-config --cflags)"

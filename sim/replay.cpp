@@ -77,14 +77,18 @@ void replay(int count, std::istream &inputs, bool save) {
     std::cerr<<count<<" frames, "<<frames<<" stereo samples, events "<<heard
              <<", broken mask "<<broken<<", "<<seconds<<" s, "<<count/seconds<<" fps\n";
     if (count==8) require(heard==10,"dash or strike missing");
+#ifdef ARENA
+    if (count>=600) require(heard==63,"missing combat sounds");
+#else
     if (count>=600) require(heard==63 && broken==7,"route missed interactions");
+#endif
 }
 }
 int main(int argc, char **argv) try {
     require(argc==3 || argc==4,"usage: replay count pad-file [capture]");
     std::ifstream inputs(argv[2]);
     int count=std::stoi(argv[1]);
-    require(count>0 && count<=3600,"frame count out of bounds");
+    require(count>0 && count<=12000,"frame count out of bounds");
     replay(count,inputs,argc==4);
     return 0;
 } catch (const std::exception &exc) {

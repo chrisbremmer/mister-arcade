@@ -9,7 +9,7 @@ endif
 .PHONY: test doctor fetch verify host sim fit-input fpga probe-pull probe
 
 .PHONY: test-m1
-test: test-m1 game-host recovery bridge
+test: test-m1 game-host recovery bridge arena-test
 test-m1: host sim bench stress game
 
 doctor:
@@ -87,12 +87,12 @@ quick-m1 replay-m1 capture-m1: models
 quick replay capture endurance: m2-models
 	@sh scripts/m2-replay.sh $@
 
-.PHONY: play play-rtl
-play: doctor native-game
+.PHONY: play-m2 play-rtl
+play-m2: doctor native-game
 	@sh scripts/model.sh m2-play
 	@cd build/room && VAULT_TEST_MODE=0 ../model-m2-play/Vmachine
 
-.PHONY: play-test play-test-rtl m2-debugger
+.PHONY: play-test play-test-rtl play-m2-rtl m2-debugger
 play-test: doctor collision
 	@$(CC) -std=c17 -O2 -ffreestanding -Ibuild/room -DVAULT_VARIANT=1 \
 	    -c firmware/game.c -o build/native_test.o
@@ -102,7 +102,7 @@ play-test: doctor collision
 m2-debugger: doctor firmware verify-cpu
 	@sh scripts/model.sh m2-play-rtl
 
-play-rtl play-test-rtl: m2-debugger
+play-m2-rtl play-test-rtl: m2-debugger
 	@run=$$(mktemp -d build/play.XXXXXXXX) && \
 	    cp build/room/*.hex "$$run/" && \
 	    cp build/firmware/$(if $(filter play-test-rtl,$@),vault-test,ember-vault).evf "$$run/ember-vault.evf" && \
@@ -193,3 +193,44 @@ fpga-m3:
 .PHONY: arena-rom-test
 arena-rom-test: art arena-art
 	@python3 tests/arena_art.py
+
+ARENA_CFLAGS = -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Ibuild/room -Ifirmware
+.PHONY: arena-native arena-firmware play
+arena-native: collision arena-art
+	@$(CC) $(ARENA_CFLAGS) -ffreestanding -c firmware/arena.c -o build/arena.o
+	@$(CC) $(ARENA_CFLAGS) -ffreestanding -c firmware/arena_draw.c -o build/arena_draw.o
+
+arena-firmware: collision
+	@sh scripts/firmware.sh trial firmware/main.c firmware/arena.c firmware/arena_draw.c
+
+play: doctor arena-native
+	@sh scripts/model.sh m3-play
+	@cd build/arena && VAULT_TEST_MODE=0 ../model-m3-play/Vmachine
+
+play-rtl: doctor verify-cpu arena-art arena-firmware
+	@sh scripts/model.sh m3-play-rtl
+	@run=$$(mktemp -d build/trial-play.XXXXXXXX) && \
+	    cp build/arena/*.hex "$$run/" && cp build/firmware/trial.evf "$$run/ember-vault.evf" && \
+	    cd "$$run" && VAULT_TEST_MODE=0 ../model-m3-play-rtl/Vmachine
+
+.PHONY: arena-models arena-fast
+arena-fast: doctor arena-native
+	@sh scripts/model.sh m3-fast
+
+arena-models: arena-fast verify-cpu arena-firmware
+	@sh scripts/model.sh m3-rtl
+
+.PHONY: arena-host
+arena-host: collision
+	@$(CC) $(ARENA_CFLAGS) tests/arena.c -o build/arena-tests
+	@build/arena-tests
+
+.PHONY: arena-frames arena-test arena-quick arena-replay arena-capture
+arena-frames: arena-native
+	@$(CC) $(ARENA_CFLAGS) tests/arena_frames.c build/arena.o build/arena_draw.o -o build/arena-frames
+
+arena-test: arena-host arena-rom-test arena-frames
+	@sh scripts/arena-replay.sh host
+
+arena-quick arena-replay arena-capture: arena-frames arena-models
+	@sh scripts/arena-replay.sh $(subst arena-,,$@)

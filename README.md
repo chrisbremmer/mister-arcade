@@ -1,26 +1,37 @@
 # The Ember Vault
 
-An original single-room arcade demo for an experimental MiSTer FPGA platform.
-Break the three blue crystals with two strikes each. Use the pillars to test
-collision, dash across the floor sigil and watch the crystals grow back.
-The three hearts are a HUD preview. The room has no enemy attacks.
+## Trial of the Three Seals
+
+Choose a knight, survive three waves and protect three hearts in an original
+320×240 arcade arena. Strike the glowing seal to interrupt the pack or leave
+it intact for 500 points. A hitless victory earns another 1,500 points.
 
 ## Play on a Mac
 
-On a prepared checkout open **Play.command** or run `make play`. The player
-runs the same C gameplay used by our RV32IM firmware, the Verilated
-sound generators and a native rendering model. It needs no running Docker
-engine or FPGA. Try `make play-test` for faster walking, shorter dashes
-and crystals that regrow twice as quickly.
+Open **Play.command** on a prepared checkout or run `make play`. Use
+**Left / Right** to change builds and **Z** to start. On-screen A and B
+refer to controller buttons. On a keyboard use Z and X respectively.
 
 | Action | Keyboard | SDL gamepad |
 | --- | --- | --- |
 | Move | Arrows or WASD | D-pad |
-| Strike | Z or J | A |
-| Dash | X or K | B |
+| Start, strike or retry | Z or J | A |
+| Dash or return to build select after a run | X or K | B |
 | Pause | Return | Start |
 | Show sprite overflow count | Tab | Back |
-| Reset / exit | R / Esc | — |
+| Reset session / exit | R / Esc | — |
+
+- **Ashstep** carries twin blades. Hold through the first slash for a
+  three-hit flurry. Dodge through danger during the first three updates
+  of a dash and strike within the next second for a piercing lunge.
+- **Bellbreaker** swings a wide hammer. Hold for the bright spark,
+  then release for a radial slam that interrupts nearby attackers.
+- Watch for the **!** over a foe. Sidestep a hound, break a spitter's
+  line of sight behind a pillar or move outside the warden's four markers.
+  Dash after connecting a basic strike to cut recovery short.
+
+Bests last until reset or exit. No files are saved. For the M2 training
+room use `make play-m2` or `make play-test` for its alternate rules.
 
 ## First checkout and firmware
 
@@ -34,14 +45,20 @@ All later commands work offline with the tools in place.
 make fetch
 make fetch-cpu
 make test
-make quick
+make arena-quick
 make play
 ```
 
 | Command | What to expect |
 | --- | --- |
+| `make arena-firmware` | Build `build/firmware/trial.evf` for the M3 graphics core |
+| `make arena-test` | Exercise gameplay, ROM layout and both recorded clears |
+| `make arena-replay` | Compare two complete runs on native C and the RV32IM machine |
+| `make arena-capture` | Also save raw RGB and stereo PCM in the printed evidence directory |
+| `make play-rtl` | Play M3 in a slower RV32IM simulation with audio checked offscreen |
+| `make fpga-m3` | Fit the [M3 graphics core](docs/M3.md) in the [isolated builder](docs/QUARTUS.md) |
 | `make firmware` | Build `build/firmware/ember-vault.evf` and `vault-test.evf` |
-| `make play-rtl` or `make play-test-rtl` | Boot either image in a slower, silent RV32IM simulation |
+| `make play-m2-rtl` or `make play-test-rtl` | Boot either image in a slower, silent RV32IM simulation |
 | `make replay` | Compare 600 frames of M1, native C and processor-driven RTL |
 | `make capture` | Save RTL PNG frames, stereo WAV and optional MP4 with FFmpeg, libx264 and AAC |
 | `make endurance` | Compare 3,600 continuous frames across all three models |

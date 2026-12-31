@@ -65,6 +65,9 @@ struct Player {
         window=SDL_CreateWindow("The Ember Vault   |   Z  Strike    X  Dash    Return  Pause    R  Reset",
             SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,960,720,
             SDL_WINDOW_RESIZABLE|SDL_WINDOW_ALLOW_HIGHDPI);
+#ifdef ARENA
+        if (window) SDL_SetWindowTitle(window, "Three Seals   |   Left / Right  Build    Z  Start / Strike    X  Dash    Enter  Pause    R  Reset");
+#endif
         if (window && variant) SDL_SetWindowTitle(window,"The Ember Vault   |   Test firmware rules");
         if (window) renderer=SDL_CreateRenderer(window,-1,0);
         if (renderer) texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB888,
@@ -99,6 +102,9 @@ struct Player {
         }
         SDL_Event ev{};
         switch(frame) {
+#ifdef ARENA
+            case 1: case 2: ev.key.keysym.sym=SDLK_z; break;
+#endif
             case 5: case 47: ev.key.keysym.sym=SDLK_UP; break;
             case 49: case 50: case 72: case 73: ev.key.keysym.sym=SDLK_z; break;
             case 100: case 101: ev.key.keysym.sym=SDLK_x; break;
@@ -106,7 +112,7 @@ struct Player {
             case 120: case 121: ev.key.keysym.sym=SDLK_r; break;
             default: return;
         }
-        ev.type=(frame==5 || frame==49 || frame==72 || frame==100 || frame==110 || frame==120)
+        ev.type=(frame==1 || frame==5 || frame==49 || frame==72 || frame==100 || frame==110 || frame==120)
             ? SDL_KEYDOWN : SDL_KEYUP;
         ev.key.keysym.scancode=SDL_GetScancodeFromKey(ev.key.keysym.sym);
         require(SDL_PushEvent(&ev)==1,"test key injection");
@@ -186,7 +192,11 @@ struct Player {
             SDL_RenderPresent(renderer);
             if (smoke) {
                 if (frame==48) require(engine.state().py==(variant ? 78 : 99),"move");
+#ifdef ARENA
+                if (frame==49) require(engine.state().action==18,"strike");
+#else
                 if (frame==90) require(engine.state().alive==3,"crystal");
+#endif
                 if (frame==100) require(engine.state().action>>5,"dash");
                 if (frame==110) require(engine.state().paused,"pause");
                 if (frame==120) require(!engine.state().paused && engine.state().py==162,"reset");
@@ -196,7 +206,11 @@ struct Player {
             if (Clock::now()>next+std::chrono::milliseconds(33)) next=Clock::now();
             std::this_thread::sleep_until(next);
             if (smoke && frame==150) {
+#ifdef ARENA
+                require((heard&43)==43,"missing arena event");
+#else
                 require((heard&31)==31,"missing game event");
+#endif
 #ifdef FAST
                 require(device && playing,"SDL audio device");
 #endif
